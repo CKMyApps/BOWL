@@ -45,7 +45,7 @@ nav{display:grid;justify-items:start;gap:12px}
 </section>
 <section id="instructions" hidden>
 <h2>Instructions</h2>
-<p>Choose 1–4 players and take turns pressing ROLL. Play ten frames. A strike clears all pins with the first ball and adds the next two rolls as a bonus. A spare clears them in two balls and adds the next roll. The tenth frame gives you bonus balls for a strike or spare.</p>
+<p>Choose 1–4 local players or select 1 vs CPU in New Game. The CPU rolls automatically on its turn. Play ten frames. A strike clears all pins with the first ball and adds the next two rolls as a bonus. A spare clears them in two balls and adds the next roll. The tenth frame gives you bonus balls for a strike or spare.</p>
 <p>BOWL saves your game after every roll. Use Load Game to resume.</p>
 </section>
 <section id="settings" hidden>
@@ -58,7 +58,7 @@ nav{display:grid;justify-items:start;gap:12px}
 </section>
 <form id="setup" hidden>
 <label for="count">Players</label>
-<select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+<select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option value="cpu">1 vs CPU</option></select>
 <button id="start">Start game</button>
 </form>
 <section class="lane" hidden aria-label="Bowling lane">

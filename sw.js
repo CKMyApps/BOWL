@@ -1,4 +1,4 @@
-const cacheName = 'bowl-pages-v1';
+const cacheName = 'bowl-cpu-v1';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 const assets = ['./', './index.html', './game.js', './audio.js', './rules.js', './online.js', './manifest.webmanifest',

@@ -3,6 +3,22 @@ const rollButton = byId('roll');
 const startButton = byId('start');
 let players = [];
 let player = 0;
+let versusCPU = false;
+let cpuTimer;
+let currentScreen = 'menu';
+
+function playerName(index) {
+  return versusCPU && index === 1 ? 'CPU' : 'P' + (index + 1);
+}
+
+function scheduleTurn() {
+  clearTimeout(cpuTimer);
+  const cpuTurn = versusCPU && player === 1;
+  rollButton.disabled = currentScreen !== 'play' || frame >= 10 || cpuTurn;
+  if (cpuTurn && currentScreen === 'play' && frame < 10) {
+    cpuTimer = setTimeout(playRoll, 750);
+  }
+}
 let frame = 0;
 let standing = Array(10).fill(true);
 
@@ -27,8 +43,8 @@ function drawScores() {
       });
       return '<td>' + (marks.join(' ') || '·') + '<small>' + scores[frameIndex] + '</small></td>';
     });
-    return '<tr' + (index === player && frame < 10 ? ' class="current"' : '') + '><th scope="row">P' +
-      (index + 1) + '</th>' + cells.join('') + '</tr>';
+    return '<tr' + (index === player && frame < 10 ? ' class="current"' : '') + '><th scope="row">' +
+      playerName(index) + '</th>' + cells.join('') + '</tr>';
   });
   byId('score').innerHTML = '<table><caption>Scorecard</caption><thead><tr><th scope="col">Player</th>' +
     headings.join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
@@ -36,18 +52,19 @@ function drawScores() {
 
 function drawTurn() {
   const balls = players[player][frame];
-  byId('turn').textContent = 'Player ' + (player + 1) + ' · Frame ' + (frame + 1) + ' · Ball ' + (balls.length + 1);
+  byId('turn').textContent = (versusCPU && player === 1 ? 'CPU' : 'Player ' + (player + 1)) + ' · Frame ' + (frame + 1) + ' · Ball ' + (balls.length + 1);
 }
 
 byId('setup').addEventListener('submit', (event) => {
   event.preventDefault();
   if (players.length && frame < 10 && !confirm('Start a new game and clear the current scorecard?')) return;
-  players = Array.from({length: Number(byId('count').value)}, () => Array.from({length: 10}, () => []));
+  const selection = byId('count').value;
+  versusCPU = selection === 'cpu';
+  players = Array.from({length: versusCPU ? 2 : Number(selection)}, () => Array.from({length: 10}, () => []));
   player = 0;
   frame = 0;
   standing.fill(true);
   startButton.textContent = 'New game';
-  rollButton.disabled = false;
   byId("setup").hidden = true;
   byId("menu-status").textContent = "";
   showScreen("play");
@@ -60,13 +77,19 @@ byId('setup').addEventListener('submit', (event) => {
 });
 
 rollButton.addEventListener('click', () => {
+  if (!rollButton.disabled) playRoll();
+});
+
+function playRoll() {
+  const bowler = playerName(player);
   const game = {players, player, frame, standing};
   bowl(game);
   ({player, frame, standing} = game);
-  byId('status').textContent = game.result;
+  byId('status').textContent = game.result.replace(/^P\d+/, bowler);
   drawPins();
   saveGame();
   drawScores();
+  scheduleTurn();
   if (frame < 10) {
     drawTurn();
     return;
@@ -74,13 +97,13 @@ rollButton.addEventListener('click', () => {
   const totals = players.map((frames) => cumulativeScores(frames)[9]);
   const best = Math.max(...totals);
   recordStatistics(best);
-  const winners = totals.flatMap((total, index) => total === best ? ['P' + (index + 1)] : []);
+  const winners = totals.flatMap((total, index) => total === best ? [playerName(index)] : []);
   byId('turn').textContent = 'Game over';
   byId('status').textContent += ' ' + (players.length === 1 ? 'Final score' :
     winners.length === 1 ? winners[0] + ' wins' : 'Tie · ' + winners.join(' & ')) + ' · ' + best;
   rollButton.disabled = true;
-  startButton.focus();
-});
+  byId('back').focus();
+}
 
 drawPins();
 if ('serviceWorker' in navigator) {
@@ -90,7 +113,7 @@ if ('serviceWorker' in navigator) {
 const saveKey = 'bowl-game-v2';
 function saveGame() {
   try {
-    if (frame < 10) localStorage.setItem(saveKey, JSON.stringify({players, player, frame, standing}));
+    if (frame < 10) localStorage.setItem(saveKey, JSON.stringify({players, player, frame, standing, versusCPU}));
     else localStorage.removeItem(saveKey);
   } catch {
     byId('menu-status').textContent = 'Browser storage is unavailable.';
@@ -98,6 +121,8 @@ function saveGame() {
 }
 
 function showScreen(screen) {
+  currentScreen = screen;
+  scheduleTurn();
   byId('main-menu').hidden = screen !== 'menu';
   byId('back').hidden = screen === 'menu';
   byId('back').textContent = ['setup', 'settings', 'instructions', 'statistics'].includes(screen) && players.length
@@ -125,13 +150,13 @@ byId('load').addEventListener('click', () => {
       return;
     }
     ({players, player, frame, standing} = save);
-    byId('count').value = players.length;
+    versusCPU = save.versusCPU === true;
+    byId('count').value = versusCPU ? 'cpu' : players.length;
     showScreen('play');
     drawPins();
     drawScores();
     drawTurn();
-    rollButton.disabled = false;
-    byId('status').textContent = 'Game resumed. Press ROLL to bowl.';
+    byId('status').textContent = 'Game resumed.';
     byId('menu-status').textContent = '';
     rollButton.focus();
   } catch {
