@@ -1,0 +1,176 @@
+const byId = (id) => document.getElementById(id);
+const rollButton = byId('roll');
+const startButton = byId('start');
+let players = [];
+let player = 0;
+let frame = 0;
+let standing = Array(10).fill(true);
+
+function drawPins() {
+  const symbols = standing.map((pin) => pin ? '+' : '0');
+  const rows = [symbols.slice(0, 4), symbols.slice(4, 7), symbols.slice(7, 9), symbols.slice(9)];
+  byId('pins').textContent = rows.map((row, index) => ' '.repeat(index) + row.join(' ')).join('\n');
+  byId('pins').setAttribute('aria-label', standing.filter(Boolean).length + ' pins standing');
+}
+
+function drawScores() {
+  const headings = Array.from({length: 10}, (_, index) => '<th scope="col">' + (index + 1) + '</th>');
+  const rows = players.map((frames, index) => {
+    const scores = cumulativeScores(frames);
+    const cells = frames.map((balls, frameIndex) => {
+      const marks = balls.map((pins, i) => {
+        if (pins === 10 && (i === 0 || balls[i - 1] === 10)) return 'X';
+        if (i > 0 && balls[i - 1] < 10 && balls[i - 1] + pins === 10 &&
+            (i === 1 || balls[0] === 10)) return '/';
+        if (pins === 10) return 'X';
+        return pins || '–';
+      });
+      return '<td>' + (marks.join(' ') || '·') + '<small>' + scores[frameIndex] + '</small></td>';
+    });
+    return '<tr' + (index === player && frame < 10 ? ' class="current"' : '') + '><th scope="row">P' +
+      (index + 1) + '</th>' + cells.join('') + '</tr>';
+  });
+  byId('score').innerHTML = '<table><caption>Scorecard</caption><thead><tr><th scope="col">Player</th>' +
+    headings.join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+}
+
+function drawTurn() {
+  const balls = players[player][frame];
+  byId('turn').textContent = 'Player ' + (player + 1) + ' · Frame ' + (frame + 1) + ' · Ball ' + (balls.length + 1);
+}
+
+byId('setup').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (players.length && frame < 10 && !confirm('Start a new game and clear the current scorecard?')) return;
+  players = Array.from({length: Number(byId('count').value)}, () => Array.from({length: 10}, () => []));
+  player = 0;
+  frame = 0;
+  standing.fill(true);
+  startButton.textContent = 'New game';
+  rollButton.disabled = false;
+  byId("setup").hidden = true;
+  byId("menu-status").textContent = "";
+  showScreen("play");
+  saveGame();
+  drawTurn();
+  drawPins();
+  drawScores();
+  byId('status').textContent = 'Press ROLL to bowl.';
+  rollButton.focus();
+});
+
+rollButton.addEventListener('click', () => {
+  const game = {players, player, frame, standing};
+  bowl(game);
+  ({player, frame, standing} = game);
+  byId('status').textContent = game.result;
+  drawPins();
+  saveGame();
+  drawScores();
+  if (frame < 10) {
+    drawTurn();
+    return;
+  }
+  const totals = players.map((frames) => cumulativeScores(frames)[9]);
+  const best = Math.max(...totals);
+  recordStatistics(best);
+  const winners = totals.flatMap((total, index) => total === best ? ['P' + (index + 1)] : []);
+  byId('turn').textContent = 'Game over';
+  byId('status').textContent += ' ' + (players.length === 1 ? 'Final score' :
+    winners.length === 1 ? winners[0] + ' wins' : 'Tie · ' + winners.join(' & ')) + ' · ' + best;
+  rollButton.disabled = true;
+  startButton.focus();
+});
+
+drawPins();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.warn));
+}
+
+const saveKey = 'bowl-game-v2';
+function saveGame() {
+  try {
+    if (frame < 10) localStorage.setItem(saveKey, JSON.stringify({players, player, frame, standing}));
+    else localStorage.removeItem(saveKey);
+  } catch {
+    byId('menu-status').textContent = 'Browser storage is unavailable.';
+  }
+}
+
+function showScreen(screen) {
+  byId('main-menu').hidden = screen !== 'menu';
+  byId('back').hidden = screen === 'menu';
+  byId('back').textContent = ['setup', 'settings', 'instructions', 'statistics'].includes(screen) && players.length
+    ? 'Back to Game' : 'Back to Menu';
+  for (const id of ['setup', 'instructions', 'settings', 'statistics']) byId(id).hidden = screen !== id;
+  document.querySelector('.lane').hidden = screen !== 'play';
+  byId('score').hidden = screen !== 'play';
+  byId('menu-status').textContent = '';
+}
+byId('back').addEventListener('click', () => {
+  showScreen(byId('back').textContent === 'Back to Game' ? 'play' : 'menu');
+});
+document.querySelectorAll('[data-panel]').forEach((button) => {
+  button.addEventListener('click', () => {
+    showScreen(button.dataset.panel);
+    if (button.dataset.panel === 'statistics') drawStatistics();
+  });
+});
+
+byId('load').addEventListener('click', () => {
+  try {
+    const save = JSON.parse(localStorage.getItem(saveKey));
+    if (!save) {
+      byId('menu-status').textContent = 'No game saved yet.';
+      return;
+    }
+    ({players, player, frame, standing} = save);
+    byId('count').value = players.length;
+    showScreen('play');
+    drawPins();
+    drawScores();
+    drawTurn();
+    rollButton.disabled = false;
+    byId('status').textContent = 'Game resumed. Press ROLL to bowl.';
+    byId('menu-status').textContent = '';
+    rollButton.focus();
+  } catch {
+    byId('menu-status').textContent = 'Could not load the saved game.';
+  }
+});
+
+const statisticsKey = 'bowl-statistics-v1';
+
+function readStatistics() {
+  try {
+    return JSON.parse(localStorage.getItem(statisticsKey)) ??
+      {games: 0, best: null, strikes: 0, spares: 0};
+  } catch {
+    return {games: 0, best: null, strikes: 0, spares: 0};
+  }
+}
+
+function recordStatistics(best) {
+  const stats = readStatistics();
+  stats.games++;
+  stats.best = Math.max(stats.best ?? 0, best);
+  for (const frames of players) {
+    for (const balls of frames) {
+      if (balls[0] === 10) stats.strikes++;
+      else if (balls[0] + balls[1] === 10) stats.spares++;
+    }
+  }
+  try {
+    localStorage.setItem(statisticsKey, JSON.stringify(stats));
+  } catch {
+    byId('menu-status').textContent = 'Browser storage is unavailable.';
+  }
+}
+
+function drawStatistics() {
+  const stats = readStatistics();
+  byId('games-played').textContent = stats.games;
+  byId('best-score').textContent = stats.best ?? '—';
+  byId('strike-count').textContent = stats.strikes;
+  byId('spare-count').textContent = stats.spares;
+}
