@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#181714">
+<meta name="description" content="A retro ten-pin bowling game for one to four players.">
+<title>BOWL</title>
+<link rel="manifest" href="./manifest.webmanifest">
+
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#181714;color:#f5ead5;font:1rem/1.55 monospace}main{max-width:850px;margin:auto;padding:clamp(18px,5vw,48px)}header{border-bottom:1px solid #76654c;margin-bottom:24px;padding-bottom:18px}h1{font:900 clamp(4rem,15vw,8rem)/.85 system-ui,sans-serif;letter-spacing:-.09em;margin:0;color:#ffc56e}header p{margin:12px 0 0;color:#e7cda5}.lane{background:repeating-linear-gradient(90deg,#30271c 0 47px,#3a2d20 48px 49px);border:1px solid #76654c;border-radius:12px;padding:18px;text-align:center}#pins{color:#ffd08c;font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.18;margin:18px 0}#status{min-height:3.1em;margin:.5rem 0}button,select{font:inherit;padding:.65em .9em;border-radius:5px;border:1px solid #ffc56e;background:#221e18;color:#fff0d8}button{cursor:pointer}button.primary{background:#ffc56e;color:#20160a;font-weight:bold}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #fff;outline-offset:3px}form{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}.score{margin-top:20px;overflow:auto}table{border-collapse:collapse;width:100%;text-align:center;white-space:nowrap}caption{text-align:left;font-weight:bold;margin-bottom:8px}th,td{border:1px solid #76654c;padding:.4em}td small{display:block;color:#e7cda5}.current th{color:#ffc56e}footer{color:#e7cda5;margin-top:18px;font-size:.85rem}
+[hidden]{display:none!important}nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem}a{color:#ffc56e}#instructions,#settings{margin-bottom:1rem}
+nav{display:grid;justify-items:start;gap:12px}
+#back{margin-bottom:1rem}
+#online .online-title .join{position:relative}
+#online .online-title .join::before{content:"";position:absolute;left:.012em;bottom:.18em;height:.48em;width:1px;background:#000;pointer-events:none}
+#settings .donate{display:inline-block;margin-left:.5rem;padding:.65em .9em;border:1px solid #ffc56e;border-radius:5px;background:#221e18;color:#fff0d8;text-decoration:none}
+#settings .donate:hover{background:#ffc56e;color:#20160a}
+</style>
+<script defer src="./audio.js"></script>
+<script defer src="./rules.js"></script>
+<script defer src="./game.js"></script>
+<script defer src="./online.js"></script>
+</head>
+<body><main><div id="local">
+<header><h1>BOWL</h1><p>Arcade bowling for 1–4 players</p></header>
+<nav id="main-menu" aria-label="Main menu">
+<button data-panel="setup">New Game</button>
+<button id="load">Load Game</button>
+<button id="online-menu">Play Online</button>
+<button data-panel="statistics">Statistics</button>
+<button data-panel="instructions">Instructions</button>
+<button data-panel="settings">Settings</button>
+</nav>
+<button id="back" hidden>Back to Menu</button>
+<p id="menu-status" role="status"></p>
+<section id="statistics" hidden>
+<h2>Statistics</h2>
+<p>Completed games: <strong id="games-played">0</strong></p>
+<p>Highest individual score: <strong id="best-score">—</strong></p>
+<p>Strikes: <strong id="strike-count">0</strong></p>
+<p>Spares: <strong id="spare-count">0</strong></p>
+</section>
+<section id="instructions" hidden>
+<h2>Instructions</h2>
+<p>Choose 1–4 players and take turns pressing ROLL. Play ten frames. A strike clears all pins with the first ball and adds the next two rolls as a bonus. A spare clears them in two balls and adds the next roll. The tenth frame gives you bonus balls for a strike or spare.</p>
+<p>BOWL saves your game after every roll. Use Load Game to resume.</p>
+</section>
+<section id="settings" hidden>
+<h2>Settings</h2>
+<button id="sound" aria-pressed="false">Sound Off</button>
+<a class="donate" href="https://www.paypal.com/donate/?hosted_button_id=UR3QDVNHJ22GA" target="_blank" rel="noopener noreferrer">Donate</a>
+<h3>Credits</h3>
+<p>Created by <a href="https://ckmyapps.substack.com/">Christos A. Kazantzoglou</a></p>
+<p>Inspired by Paul Peraino’s BOWL in <cite>BASIC Computer Games</cite>.</p>
+</section>
+<form id="setup" hidden>
+<label for="count">Players</label>
+<select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+<button id="start">Start game</button>
+</form>
+<section class="lane" hidden aria-label="Bowling lane">
+<strong id="turn">Ready to bowl?</strong>
+<pre id="pins" aria-label="Ten pins standing"></pre>
+<p id="status" aria-live="polite">Choose how many players are bowling.</p>
+<button class="primary" id="roll" disabled>ROLL</button>
+</section>
+<div id="score" class="score" hidden tabindex="0" role="region" aria-label="Scorecard"></div>
+
+</div>
+<section id="online" hidden>
+<h1 class="online-title">BOWL O<span class="join">n</span><span class="join">l</span>i<span class="join">n</span>e</h1>
+<button id="online-back">Back to Menu</button>
+<div id="room-entry">
+<button id="create-room">Create Room</button>
+<form id="join-room"><label for="room-code">Room code</label>
+<input id="room-code" required maxlength="12" autocapitalize="characters" autocomplete="off">
+<button>Join Room</button></form>
+</div>
+<div id="room-play" hidden>
+<label for="invite">Invite link</label> <input id="invite" readonly>
+<button id="copy-invite">Copy Link</button>
+<p id="room-info"></p>
+<button id="start-room" hidden>Start Game</button>
+<button id="room-roll" hidden>ROLL</button>
+<pre id="room-pins"></pre>
+<div id="room-scores" class="score"></div>
+</div>
+<p id="room-status" role="status"></p>
+</section>
+</main></body></html>
