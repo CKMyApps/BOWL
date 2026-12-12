@@ -7,7 +7,7 @@ let loop;
 let soundEnabled = false;
 try { soundEnabled = localStorage.getItem('bowl-sound') === 'on'; } catch {}
 function soundLabel() {
-  soundToggle.textContent = soundEnabled ? 'Sound On' : 'Sound Off';
+  soundToggle.textContent = t(soundEnabled ? 'Sound On' : 'Sound Off');
   soundToggle.setAttribute('aria-pressed', soundEnabled);
 }
 function note(pitch, type, time, volume, length) {

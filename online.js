@@ -4,7 +4,7 @@ let roomToken;
 let busy = false;
 let generation = 0;
 let pollPending = false;
-const message = (value) => { online('room-status').textContent = value; };
+const message = (value) => { online('room-status').textContent = localizedResult(value); };
 
 async function requestRoom(path, method = 'GET') {
   const headers = {};
@@ -27,19 +27,19 @@ function drawRoom() {
   online('start-room').disabled = busy || count < 2;
   online('room-roll').hidden = !players.length || frame === 10;
   online('room-roll').disabled = busy || player !== seat;
-  let description = code + ' · You are P' + (seat + 1) + ' · ' + count + '/4 players';
-  if (players.length && frame < 10) description += ' · Frame ' + (frame + 1) + ' · ' +
-    (player === seat ? 'Your turn' : 'P' + (player + 1) + ' to roll');
+  let description = code + t(' · You are P') + (seat + 1) + ' · ' + count + t('/4 players');
+  if (players.length && frame < 10) description += ' · ' + t('Frame') + ' ' + (frame + 1) + ' · ' +
+    (player === seat ? t('Your turn') : 'P' + (player + 1) + t(' to roll'));
   if (frame === 10) {
     const totals = players.map((frames) => cumulativeScores(frames)[9]);
     const leaders = totals.flatMap((score, i) => score === Math.max(...totals) ? ['P' + (i + 1)] : []);
-    description += ' · ' + leaders.join(' & ') + (leaders.length > 1 ? ' tie' : ' wins');
+    description += ' · ' + leaders.join(' & ') + (leaders.length > 1 ? t(' tie') : t(' wins'));
   }
   online('room-info').textContent = description;
   const pins = standing.map((pin) => pin ? '+' : '0');
   online('room-pins').textContent = [pins.slice(0,4), pins.slice(4,7), pins.slice(7,9), pins.slice(9)]
     .map((row, i) => ' '.repeat(i) + row.join(' ')).join('\n');
-  online('room-scores').innerHTML = players.length ? '<table><caption>Scorecard</caption><thead><tr><th>Player</th>' +
+  online('room-scores').innerHTML = players.length ? '<table><caption>' + t('Scorecard') + '</caption><thead><tr><th>' + t('Player') + '</th>' +
     players[0].map((_, i) => '<th>' + (i + 1) + '</th>').join('') + '</tr></thead><tbody>' +
     players.map((frames, i) => {
       const scores = cumulativeScores(frames);
@@ -68,11 +68,20 @@ async function changeRoom(path) {
     if (view !== generation) return;
     busy = false;
     if (room) drawRoom();
-    message(error.message);
+    message(Object.hasOwn(greek,error.message) ? error.message : 'Online service unavailable.');
   }
 }
 
 function openOnline() {
+  // GitHub Pages hosts static files. Open rooms on the same Worker as the invite links.
+  if (location.hostname === 'ckmyapps.github.io') {
+    const target = new URL('https://bowl-arcade-web.chriskazan171717.chatgpt.site/');
+    target.searchParams.set('online','1');
+    target.searchParams.set('lang',languagePicker.value);
+    if (invitedRoom) target.searchParams.set('room',invitedRoom);
+    location.assign(target);
+    return;
+  }
   online('local').hidden = true;
   online('online').hidden = false;
 }
@@ -118,12 +127,22 @@ setInterval(async () => {
       drawRoom();
     }
   } catch (error) {
-    if (view === generation) message(error.message);
+    if (view === generation) message(Object.hasOwn(greek,error.message) ? error.message : 'Online service unavailable.');
   } finally { pollPending = false; }
 }, 1500);
 
 const invitedRoom = new URL(location.href).searchParams.get('room');
-if (invitedRoom) {
+if (invitedRoom || new URL(location.href).searchParams.get('online') === '1') {
+  const initial = new URL(location.href);
+  const lang = initial.searchParams.get('lang');
+  if (lang === 'el' || lang === 'en') {
+    languagePicker.value = lang;
+    applyLanguage();
+    soundLabel();
+  }
+  initial.searchParams.delete('online');
+  initial.searchParams.delete('lang');
+  history.replaceState(null, '', initial);
   openOnline();
-  online('room-code').value = invitedRoom;
+  online('room-code').value = invitedRoom || '';
 }

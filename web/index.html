@@ -18,21 +18,66 @@ nav{display:grid;justify-items:start;gap:12px}
 #online .online-title .join::before{content:"";position:absolute;left:.012em;bottom:.18em;height:.48em;width:1px;background:#000;pointer-events:none}
 #settings .donate{display:inline-block;margin-left:.5rem;padding:.65em .9em;border:1px solid #ffc56e;border-radius:5px;background:#221e18;color:#fff0d8;text-decoration:none}
 #settings .donate:hover{background:#ffc56e;color:#20160a}
+#main-menu{display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:1rem}
+.menu-buttons{display:grid;gap:10px;min-width:0}
+.menu-buttons button{text-align:left;padding-inline:1.25em;min-height:44px}
+.menu-buttons button:hover,.menu-buttons button:focus-visible{color:#181714;background:#ffc56e}
+.menu-art{position:relative;width:min(100%,460px);aspect-ratio:10/9;justify-self:center;pointer-events:none}
+.menu-art img,.menu-art svg{position:absolute;width:100%;height:100%;object-fit:contain}
+.menu-art img{inset:2% 6%;width:88%;height:96%}
+.menu-art svg{inset:0}
+#menu-status:empty{display:none}
+#menu-status:not(:empty){color:#ffc56e}
+#online h1{font-size:clamp(2rem,13vw,7rem);margin-bottom:1.5rem}
+#online button,#online input{margin-block:.4em}
+input{font:inherit;max-width:100%;min-width:0;padding:.5em}
+#settings select{margin:.25rem 0 1.25rem}
+#settings .donate{margin:.5rem 0}
+#room-status,#room-info{overflow-wrap:anywhere}
+@media (orientation:portrait){
+  #main-menu{grid-template-columns:1fr;justify-items:stretch;gap:12px}
+  .menu-buttons{gap:8px}
+  .menu-art{width:min(100%,clamp(175px,calc(101svh - 500px),480px))}
+}
+@media (orientation:landscape) and (max-height:550px){
+  main{padding:12px 5vw}header{padding-bottom:10px;margin-bottom:10px}
+  h1{font-size:clamp(42px,14svh,72px)}
+  .menu-buttons{gap:4px}.menu-buttons button{min-height:42px;padding:.35em 1em}
+  .menu-art{width:min(100%,80svh)}
+}
+@media (max-width:500px) and (orientation:landscape){
+  #main-menu{grid-template-columns:55% 1fr;gap:0}
+  .menu-buttons button{padding-inline:.4em}
+}
 </style>
-<script defer src="./audio.js"></script>
+<script defer src="./language.js"></script>
+<script defer src="./audio.js?v=11"></script>
 <script defer src="./rules.js"></script>
-<script defer src="./game.js"></script>
-<script defer src="./online.js"></script>
+<script defer src="./game.js?v=11"></script>
+<script defer src="./online.js?v=11"></script>
 </head>
 <body><main><div id="local">
-<header><h1>BOWL</h1><p>Arcade bowling for 1–4 players</p></header>
+<header><h1>BOWL</h1></header>
 <nav id="main-menu" aria-label="Main menu">
+<div class="menu-buttons">
 <button data-panel="setup">New Game</button>
 <button id="load">Load Game</button>
 <button id="online-menu">Play Online</button>
 <button data-panel="statistics">Statistics</button>
 <button data-panel="instructions">Instructions</button>
 <button data-panel="settings">Settings</button>
+</div>
+<div class="menu-art" aria-hidden="true">
+<img src="./pins.png" alt="">
+<svg viewBox="0 0 400 360" fill="#fff8e7">
+<defs><path id="spark" d="M0 -38 6 -11 23 -25 13 -4 37 -6 15 5 29 22 7 13 4 37 -5 13 -24 27 -14 6 -37 2 -12 -5 -25 -25 -5 -13Z"/></defs>
+<use href="#spark" transform="translate(303 146) rotate(19)" fill="#ffe480"/>
+<use href="#spark" transform="translate(185 107) scale(.4) rotate(-22)"/>
+<use href="#spark" transform="translate(84 246) scale(.3)"/>
+<use href="#spark" transform="translate(327 64) scale(.29)" fill="#ffc56e"/>
+<path d="M92 267 C102 243 132 277 110 291 C94 301 86 281 100 285 C123 290 104 327 90 311 C82 297 119 294 123 321 Q125 342 96 344" stroke="#fff8e7" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+</svg>
+</div>
 </nav>
 <button id="back" hidden>Back to Menu</button>
 <p id="menu-status" role="status"></p>
@@ -45,11 +90,18 @@ nav{display:grid;justify-items:start;gap:12px}
 </section>
 <section id="instructions" hidden>
 <h2>Instructions</h2>
-<p>Choose 1–4 players and take turns pressing ROLL. Play ten frames. A strike clears all pins with the first ball and adds the next two rolls as a bonus. A spare clears them in two balls and adds the next roll. The tenth frame gives you bonus balls for a strike or spare.</p>
-<p>BOWL saves your game after every roll. Use Load Game to resume.</p>
+<h3>New Game</h3>
+<p>Choose 1 player to bowl solo, 2–4 to take turns on one device, or <strong>1 vs CPU</strong> to play against the computer. Press <strong>ROLL</strong> on your turn. The CPU rolls automatically.</p>
+<h3>Play Online</h3>
+<p>Create a room and share the invite link, or enter a room code and choose <strong>Join Room</strong>. The host can start when 2–4 players have joined.</p>
+<h3>Scoring</h3>
+<p>Each player bowls ten frames. A <strong>strike (X)</strong> scores 10 plus the next two rolls. A <strong>spare (/)</strong> scores 10 plus the next roll. In the tenth frame, a strike earns two bonus rolls and a spare earns one.</p>
+<h3>Load Game</h3>
+<p>Local games, including CPU matches, save after each roll. Use <strong>Load Game</strong> on the same device and browser to resume. To return to an online room, open its invite link and join again.</p>
 </section>
 <section id="settings" hidden>
 <h2>Settings</h2>
+<div><label for="language">Language</label> <select id="language"><option value="en" lang="en">English</option><option value="el" lang="el">Ελληνικά</option></select></div>
 <button id="sound" aria-pressed="false">Sound Off</button>
 <a class="donate" href="https://www.paypal.com/donate/?hosted_button_id=UR3QDVNHJ22GA" target="_blank" rel="noopener noreferrer">Donate</a>
 <h3>Credits</h3>
@@ -58,7 +110,7 @@ nav{display:grid;justify-items:start;gap:12px}
 </section>
 <form id="setup" hidden>
 <label for="count">Players</label>
-<select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+<select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option value="cpu">1 vs CPU</option></select>
 <button id="start">Start game</button>
 </form>
 <section class="lane" hidden aria-label="Bowling lane">

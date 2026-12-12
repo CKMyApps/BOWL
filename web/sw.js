@@ -1,7 +1,7 @@
-const cacheName = 'bowl-v9';
+const cacheName = 'bowl-v11-' + self.registration.scope;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
-const assets = ['./', './index.html', './game.js', './audio.js', './rules.js', './online.js', './manifest.webmanifest',
+const assets = ['./', './index.html', './language.js', './pins.png', './game.js?v=11', './audio.js?v=11', './rules.js', './online.js?v=11', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
   './icons/apple-touch-icon.png'];
 
@@ -10,7 +10,7 @@ self.addEventListener('install', (event) => {
 });
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(
-    keys.filter((key) => key.startsWith('bowl-') && key !== cacheName).map((key) => caches.delete(key))
+    keys.filter((key) => key.endsWith('-' + self.registration.scope) && key.startsWith('bowl-') && key !== cacheName).map((key) => caches.delete(key))
   )));
 });
 self.addEventListener('fetch', (event) => {
