@@ -22,6 +22,8 @@ function drawRoom() {
   online('room-play').hidden = false;
   const url = new URL(location.href);
   url.searchParams.set('room', code);
+  // Invitees should keep their own language preference.
+  url.searchParams.delete('lang');
   online('invite').value = url.href;
   online('start-room').hidden = players.length > 0 || seat !== 0;
   online('start-room').disabled = busy || count < 2;
@@ -134,15 +136,10 @@ setInterval(async () => {
 const invitedRoom = new URL(location.href).searchParams.get('room');
 if (invitedRoom || new URL(location.href).searchParams.get('online') === '1') {
   const initial = new URL(location.href);
-  const lang = initial.searchParams.get('lang');
-  if (lang === 'el' || lang === 'en') {
-    languagePicker.value = lang;
-    applyLanguage();
-    soundLabel();
-  }
+  // language.js has already applied and persisted any valid language handoff.
+  // Do not remove lang here: it may be needed when localStorage is unavailable.
   initial.searchParams.delete('online');
-  initial.searchParams.delete('lang');
-  history.replaceState(null, '', initial);
+  history.replaceState(history.state, '', initial);
   openOnline();
   online('room-code').value = invitedRoom || '';
 }

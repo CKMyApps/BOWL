@@ -1,5 +1,14 @@
 const languagePicker = document.getElementById('language');
-try { languagePicker.value = localStorage.getItem('bowl-language') === 'el' ? 'el' : 'en'; } catch {}
+const languageKey = 'bowl-language';
+const supportedLanguage = (value) => value === 'el' || value === 'en';
+function storedLanguage() {
+  try {
+    const value = localStorage.getItem(languageKey);
+    if (supportedLanguage(value)) return value;
+  } catch {}
+  return 'en';
+}
+languagePicker.value = storedLanguage();
 const greek = {
   'Main menu':'Κεντρικό μενού','New Game':'Νέο παιχνίδι','Load Game':'Φόρτωση παιχνιδιού',
   'Play Online':'Διαδικτυακό παιχνίδι','Statistics':'Στατιστικά','Instructions':'Οδηγίες','Settings':'Ρυθμίσεις',
@@ -66,10 +75,29 @@ function applyLanguage() {
   document.documentElement.lang = languagePicker.value;
   bindings.forEach(update => update());
 }
-applyLanguage();
-languagePicker.addEventListener('change', () => {
-  try { localStorage.setItem('bowl-language',languagePicker.value); } catch {}
+// An explicit handoff from another origin wins over this origin's old preference.
+// Keep the URL as a reload fallback if the browser rejects localStorage writes.
+function setLanguage(value) {
+  if (!supportedLanguage(value)) return;
+  languagePicker.value = value;
+  let saved = false;
+  try {
+    localStorage.setItem(languageKey, value);
+    saved = true;
+  } catch {}
+  const url = new URL(location.href);
+  if (saved) url.searchParams.delete('lang');
+  else url.searchParams.set('lang', value);
+  if (url.href !== location.href) {
+    try { history.replaceState(history.state, '', url); } catch {}
+  }
   applyLanguage();
+}
+const incomingLanguage = new URL(location.href).searchParams.get('lang');
+if (supportedLanguage(incomingLanguage)) setLanguage(incomingLanguage);
+else applyLanguage();
+languagePicker.addEventListener('change', () => {
+  setLanguage(languagePicker.value);
   soundLabel();
   showScreen('settings');
   startButton.textContent = t(players.length ? 'New game' : 'Start game');

@@ -1,7 +1,7 @@
-const cacheName = 'bowl-v11-' + self.registration.scope;
+const cacheName = 'bowl-v12-' + self.registration.scope;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
-const assets = ['./', './index.html', './language.js', './pins.png', './game.js?v=11', './audio.js?v=11', './rules.js', './online.js?v=11', './manifest.webmanifest',
+const assets = ['./', './index.html', './language.js?v=12', './pins.png', './game.js?v=11', './audio.js?v=11', './rules.js', './online.js?v=12', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
   './icons/apple-touch-icon.png'];
 
